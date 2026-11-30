@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!DOCTYPE hibernate-configuration PUBLIC
+        "-//Hibernate/Hibernate Configuration DTD 3.0//EN"
+        "http://hibernate.org/dtd/hibernate-configuration-3.0.dtd">
+
+<hibernate-configuration>
+
+    <session-factory>
+
+        <!-- Connexion à MySQL -->
+        <property name="hibernate.connection.driver_class">
+            com.mysql.cj.jdbc.Driver
+        </property>
+
+        <property name="hibernate.connection.url">
+            jdbc:mysql://localhost:3306/gestion_reservations_ensa?useSSL=false&amp;serverTimezone=UTC
+        </property>
+
+        <property name="hibernate.connection.username">root</property>
+        <property name="hibernate.connection.password"></property>
+
+        <!-- Dialecte MySQL -->
+        <property name="hibernate.dialect">
+            org.hibernate.dialect.MySQLDialect
+        </property>
+
+        <!-- Afficher les requêtes SQL dans la console -->
+        <property name="hibernate.show_sql">true</property>
+
+        <property name="hibernate.format_sql">true</property>
+
+        <!-- Ne pas modifier automatiquement la structure de la BD -->
+        <property name="hibernate.hbm2ddl.auto">update</property>
+        <!-- mapping-->
+        <mapping class="ma.ensa.model.Batiment"/>
+        <mapping class="ma.ensa.model.Salle"/>
+        <mapping class="ma.ensa.model.Equipement"/>
+        <mapping class="ma.ensa.model.Utilisateur"/>
+        <mapping class="ma.ensa.model.SalleEquipement"/>
+        <mapping class="ma.ensa.model.Indisponibilite"/>
+        <mapping class="ma.ensa.model.Reservation"/>
+
+
+    </session-factory>
+
+</hibernate-configuration>

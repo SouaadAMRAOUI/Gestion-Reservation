@@ -1,6 +1,7 @@
 
 package ma.ensa.controller;
 
+import ma.ensa.enums.Role;
 import ma.ensa.model.Utilisateur;
 import ma.ensa.service.AuthService;
 
@@ -18,14 +19,40 @@ public class AuthServlet extends HttpServlet {
 
     private final AuthService authService = new AuthService();
 
-    // Afficher la page de connexion
+    // Afficher le choix du type de compte
     @Override
     protected void doGet(HttpServletRequest request,
                          HttpServletResponse response)
             throws ServletException, IOException {
 
-        request.getRequestDispatcher("/WEB-INF/views/login.jsp")
-                .forward(request, response);
+
+        String type = request.getParameter("type");
+
+        if ("admin".equals(type)) {
+
+            request.getRequestDispatcher(
+                    "/WEB-INF/views/loginAdmin.jsp"
+            ).forward(request, response);
+
+        } else if ("utilisateur".equals(type)) {
+
+            request.getRequestDispatcher(
+                    "/WEB-INF/views/choixAction.jsp"
+            ).forward(request, response);
+
+        } else if ("connexion".equals(type)) {
+
+            request.getRequestDispatcher(
+                    "/WEB-INF/views/loginUtilisateur.jsp"
+            ).forward(request, response);
+
+        } else {
+
+            request.getRequestDispatcher(
+                    "/WEB-INF/views/choixCompte.jsp"
+            ).forward(request, response);
+        }
+
     }
 
     // Traiter la connexion
@@ -36,35 +63,59 @@ public class AuthServlet extends HttpServlet {
 
         String email = request.getParameter("email");
         String motDePasse = request.getParameter("motDePasse");
+        String typeCompte = request.getParameter("typeCompte");
 
-        Utilisateur admin =
-                authService.connecterAdmin(email, motDePasse);
+        Utilisateur utilisateur;
 
-        if (admin != null) {
+        if ("admin".equals(typeCompte)) {
+            utilisateur = authService.connecterAdmin(email, motDePasse);
+        } else {
+            utilisateur = authService.connecter(email, motDePasse);
 
-            // Créer une nouvelle session²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²²
+            // Un compte ADMIN ne peut pas utiliser
+            // le formulaire de connexion utilisateur.
+            if (utilisateur != null &&
+                    utilisateur.getRole() == Role.ADMIN) {
+                utilisateur = null;
+            }
+        }
+
+        if (utilisateur != null) {
+
             HttpSession session = request.getSession(true);
-
-            // Éviter la fixation de session
             request.changeSessionId();
 
-            session.setAttribute("admin", admin);
+            if (utilisateur.getRole() == Role.ADMIN) {
+                session.setAttribute("admin", utilisateur);
 
-            // Rediriger vers la gestion des utilisateurs
-            response.sendRedirect(
-                    request.getContextPath() + "/utilisateurs"
-            );
+                response.sendRedirect(
+                        request.getContextPath() + "/utilisateurs"
+                );
+
+            } else {
+                session.setAttribute("utilisateur", utilisateur);
+
+                response.sendRedirect(
+                        request.getContextPath() + "/accueilUtilisateur"
+                );
+            }
 
         } else {
+
             request.setAttribute(
                     "erreur",
                     "Email ou mot de passe incorrect."
             );
 
-            request.getRequestDispatcher("/WEB-INF/views/login.jsp")
-                    .forward(request, response);
+            if ("admin".equals(typeCompte)) {
+                request.getRequestDispatcher(
+                        "/WEB-INF/views/loginAdmin.jsp"
+                ).forward(request, response);
+            } else {
+                request.getRequestDispatcher(
+                        "/WEB-INF/views/loginUtilisateur.jsp"
+                ).forward(request, response);
+            }
         }
     }
-
 }
-

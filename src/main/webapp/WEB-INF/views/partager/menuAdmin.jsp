@@ -43,6 +43,12 @@
                        Gestion des salles
                    </a>
                 </li>
+                <li class="nav-item">
+                    <a class="nav-link"
+                       href="${pageContext.request.contextPath}/equipements">
+                        Équipements
+                    </a>
+                </li>
 
             </ul>
 

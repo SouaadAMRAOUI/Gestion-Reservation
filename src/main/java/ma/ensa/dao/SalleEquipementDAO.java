@@ -1,106 +1,123 @@
 
 package ma.ensa.dao;
 
-import ma.ensa.model.SalleEquipement;
 import ma.ensa.model.Salle;
 import ma.ensa.model.Equipement;
-import ma.ensa.conx.DBConnection;
+import ma.ensa.model.SalleEquipement;
+import ma.ensa.util.HibernateUtil;
 
-import java.sql.*;
-import java.util.ArrayList;
+import org.hibernate.Session;
+import org.hibernate.Transaction;
+
 import java.util.List;
 
 public class SalleEquipementDAO {
 
-    // CREATE : Associer un équipement à une salle
-    public void ajouter(SalleEquipement se) throws SQLException {
+    // Afficher les équipements associés à une salle
+    public List<SalleEquipement> trouverParSalle(Long salleId) {
+        try (Session session =
+                     HibernateUtil.getSessionFactory().openSession()) {
 
-        String sql = "INSERT INTO salle_equipements (salle_id, equipement_id, quantite) VALUES (?, ?, ?)";
-
-        try (Connection conn = DBConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-
-            ps.setLong(1, se.getSalle().getId());
-            ps.setLong(2, se.getEquipement().getId());
-            ps.setInt(3, se.getQuantite());
-
-            ps.executeUpdate();
+            return session.createQuery(
+                    "SELECT se FROM SalleEquipement se " +
+                            "JOIN FETCH se.equipement " +
+                            "WHERE se.salle.id = :salleId ORDER BY se.id",
+                    SalleEquipement.class
+            ).setParameter("salleId", salleId).list();
         }
     }
 
-    // READ : Afficher les équipements d'une salle
-    public List<SalleEquipement> trouverParSalle(Long salleId) throws SQLException {
+    // Vérifier si un équipement est déjà associé à une salle
+    public SalleEquipement trouverAssociation(Long salleId,
+                                              Long equipementId) {
+        try (Session session =
+                     HibernateUtil.getSessionFactory().openSession()) {
 
-        List<SalleEquipement> liste = new ArrayList<>();
+            return session.createQuery(
+                            "FROM SalleEquipement se " +
+                                    "WHERE se.salle.id = :salleId " +
+                                    "AND se.equipement.id = :equipementId",
+                            SalleEquipement.class
+                    ).setParameter("salleId", salleId)
+                    .setParameter("equipementId", equipementId)
+                    .uniqueResult();
+        }
+    }
 
-        String sql = "SELECT se.quantite, s.id AS salle_id, s.nom AS salle_nom, " +
-                "e.id AS equipement_id, e.nom AS equipement_nom, e.description " +
-                "FROM salle_equipements se " +
-                "JOIN salles s ON se.salle_id = s.id " +
-                "JOIN equipements e ON se.equipement_id = e.id " +
-                "WHERE se.salle_id = ?";
+    // Ajouter ou modifier une association
+    public void enregistrer(Long salleId, Long equipementId,
+                            int quantite) {
 
-        try (Connection conn = DBConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+        Transaction transaction = null;
 
-            ps.setLong(1, salleId);
+        try (Session session =
+                     HibernateUtil.getSessionFactory().openSession()) {
 
-            try (ResultSet rs = ps.executeQuery()) {
+            transaction = session.beginTransaction();
 
-                while (rs.next()) {
+            Salle salle = session.find(Salle.class, salleId);
+            Equipement equipement =
+                    session.find(Equipement.class, equipementId);
 
-                    Salle salle = new Salle();
-                    salle.setId(rs.getLong("salle_id"));
-                    salle.setNom(rs.getString("salle_nom"));
-
-                    Equipement equipement = new Equipement();
-                    equipement.setId(rs.getLong("equipement_id"));
-                    equipement.setNom(rs.getString("equipement_nom"));
-                    equipement.setDescription(rs.getString("description"));
-
-                    SalleEquipement se = new SalleEquipement();
-                    se.setSalle(salle);
-                    se.setEquipement(equipement);
-                    se.setQuantite(rs.getInt("quantite"));
-
-                    liste.add(se);
-                }
+            if (salle == null || equipement == null) {
+                throw new IllegalArgumentException(
+                        "Salle ou équipement introuvable.");
             }
-        }
 
-        return liste;
+            SalleEquipement association = session.createQuery(
+                            "FROM SalleEquipement se " +
+                                    "WHERE se.salle.id = :salleId " +
+                                    "AND se.equipement.id = :equipementId",
+                            SalleEquipement.class
+                    ).setParameter("salleId", salleId)
+                    .setParameter("equipementId", equipementId)
+                    .uniqueResult();
+
+            if (association == null) {
+                association = new SalleEquipement();
+                association.setSalle(salle);
+                association.setEquipement(equipement);
+            }
+
+            association.setQuantite(quantite);
+
+            if (association.getId() == null) {
+                session.persist(association);
+            } else {
+                session.merge(association);
+            }
+
+            transaction.commit();
+
+        } catch (Exception e) {
+            if (transaction != null) transaction.rollback();
+            throw new RuntimeException(
+                    "Erreur lors de l'enregistrement de l'association.", e);
+        }
     }
 
-    // UPDATE : Modifier la quantité d'un équipement dans une salle
-    public void modifier(SalleEquipement se) throws SQLException {
+    // Supprimer une association
+    public void supprimer(Long id) {
+        Transaction transaction = null;
 
-        String sql = "UPDATE salle_equipements SET quantite = ? " +
-                "WHERE salle_id = ? AND equipement_id = ?";
+        try (Session session =
+                     HibernateUtil.getSessionFactory().openSession()) {
 
-        try (Connection conn = DBConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+            transaction = session.beginTransaction();
 
-            ps.setInt(1, se.getQuantite());
-            ps.setLong(2, se.getSalle().getId());
-            ps.setLong(3, se.getEquipement().getId());
+            SalleEquipement association =
+                    session.find(SalleEquipement.class, id);
 
-            ps.executeUpdate();
-        }
-    }
+            if (association != null) {
+                session.remove(association);
+            }
 
-    // DELETE : Supprimer un équipement d'une salle
-    public void supprimer(Long salleId, Long equipementId) throws SQLException {
+            transaction.commit();
 
-        String sql = "DELETE FROM salle_equipements " +
-                "WHERE salle_id = ? AND equipement_id = ?";
-
-        try (Connection conn = DBConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-
-            ps.setLong(1, salleId);
-            ps.setLong(2, equipementId);
-
-            ps.executeUpdate();
+        } catch (Exception e) {
+            if (transaction != null) transaction.rollback();
+            throw new RuntimeException(
+                    "Erreur lors de la suppression de l'association.", e);
         }
     }
 }

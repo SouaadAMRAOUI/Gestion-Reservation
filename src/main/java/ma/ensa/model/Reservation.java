@@ -1,51 +1,75 @@
-
 package ma.ensa.model;
 
+import jakarta.persistence.*;
 import ma.ensa.enums.StatutReservation;
+
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.LocalDateTime;
 
+@Entity
+@Table(name = "reservations")
 public class Reservation {
 
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @Column(name = "date", nullable = false)
     private LocalDate date;
+
+    @Column(name = "heure_debut", nullable = false)
     private LocalTime heureDebut;
+
+    @Column(name = "heure_fin", nullable = false)
     private LocalTime heureFin;
+
+    @Column(nullable = false, length = 255)
     private String motif;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
     private StatutReservation statut;
+
+    @Column(name = "motif_refus", columnDefinition = "TEXT")
     private String motifRefus;
+
+    @Column(name = "date_creation")
     private LocalDateTime dateCreation;
 
+    // Utilisateur qui effectue la réservation
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "utilisateur_id", nullable = false)
     private Utilisateur utilisateur;
+
+    // Administrateur qui traite la réservation
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "administrateur_id")
     private Utilisateur administrateur;
+
+    // Salle concernée par la réservation
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "salle_id", nullable = false)
     private Salle salle;
 
-    // Constructeur vide
     public Reservation() {
     }
 
-    // Constructeur avec paramètres
-    public Reservation(Long id, LocalDate date, LocalTime heureDebut,
+    public Reservation(LocalDate date, LocalTime heureDebut,
                        LocalTime heureFin, String motif,
-                       StatutReservation statut, String motifRefus,
-                       LocalDateTime dateCreation, Utilisateur utilisateur,
-                       Utilisateur administrateur, Salle salle) {
-
-        this.id = id;
+                       Utilisateur utilisateur, Salle salle) {
         this.date = date;
         this.heureDebut = heureDebut;
         this.heureFin = heureFin;
         this.motif = motif;
-        this.statut = statut;
-        this.motifRefus = motifRefus;
-        this.dateCreation = dateCreation;
         this.utilisateur = utilisateur;
-        this.administrateur = administrateur;
         this.salle = salle;
+        this.statut = StatutReservation.EN_ATTENTE;
+        this.dateCreation = LocalDateTime.now();
     }
 
     // Getters et Setters
+
     public Long getId() {
         return id;
     }

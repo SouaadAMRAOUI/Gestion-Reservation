@@ -2,122 +2,91 @@
 package ma.ensa.dao;
 
 import ma.ensa.model.Utilisateur;
-import ma.ensa.enums.Role;
-import ma.ensa.conx.DBConnection;
+import ma.ensa.util.HibernateUtil;
+import org.hibernate.Session;
+import org.hibernate.Transaction;
 
-import java.sql.*;
-import java.util.ArrayList;
 import java.util.List;
 
 public class UtilisateurDAO {
 
-    // CREATE : Ajouter un utilisateur
-    public void ajouter(Utilisateur utilisateur) throws SQLException {
+    // Ajouter un utilisateur
+    public void ajouter(Utilisateur utilisateur) {
+        Transaction transaction = null;
 
-        String sql = "INSERT INTO utilisateurs (nom, prenom, email, mot_de_passe, role) VALUES (?, ?, ?, ?, ?)";
+        try (Session session = HibernateUtil.getSessionFactory().openSession()) {
+            transaction = session.beginTransaction();
+            session.persist(utilisateur);
+            transaction.commit();
 
-        try (Connection conn = DBConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-
-            ps.setString(1, utilisateur.getNom());
-            ps.setString(2, utilisateur.getPrenom());
-            ps.setString(3, utilisateur.getEmail());
-            ps.setString(4, utilisateur.getMotDePasse());
-            ps.setString(5, utilisateur.getRole().name());
-
-            ps.executeUpdate();
+        } catch (Exception e) {
+            if (transaction != null) transaction.rollback();
+            throw new RuntimeException("Erreur lors de l'ajout de l'utilisateur", e);
         }
     }
 
-    // READ : Afficher tous les utilisateurs
-    public List<Utilisateur> trouverTous() throws SQLException {
+    // Afficher tous les utilisateurs
+    public List<Utilisateur> trouverTous() {
+        try (Session session = HibernateUtil.getSessionFactory().openSession()) {
+            return session.createQuery(
+                    "FROM Utilisateur ORDER BY id DESC",
+                    Utilisateur.class
+            ).list();
+        }
+    }
 
-        List<Utilisateur> utilisateurs = new ArrayList<>();
+    // Rechercher par ID
+    public Utilisateur trouverParId(Long id) {
+        try (Session session = HibernateUtil.getSessionFactory().openSession()) {
+            return session.find(Utilisateur.class, id);
+        }
+    }
 
-        String sql = "SELECT * FROM utilisateurs";
+    // Rechercher par email
+    public Utilisateur trouverParEmail(String email) {
+        try (Session session = HibernateUtil.getSessionFactory().openSession()) {
+            return session.createQuery(
+                            "FROM Utilisateur WHERE email = :email",
+                            Utilisateur.class
+                    )
+                    .setParameter("email", email)
+                    .uniqueResult();
+        }
+    }
 
-        try (Connection conn = DBConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
+    // Modifier un utilisateur
+    public void modifier(Utilisateur utilisateur) {
+        Transaction transaction = null;
 
-            while (rs.next()) {
+        try (Session session = HibernateUtil.getSessionFactory().openSession()) {
+            transaction = session.beginTransaction();
+            session.merge(utilisateur);
+            transaction.commit();
 
-                Utilisateur u = new Utilisateur();
+        } catch (Exception e) {
+            if (transaction != null) transaction.rollback();
+            throw new RuntimeException("Erreur lors de la modification", e);
+        }
+    }
 
-                u.setId(rs.getInt("id"));
-                u.setNom(rs.getString("nom"));
-                u.setPrenom(rs.getString("prenom"));
-                u.setEmail(rs.getString("email"));
-                u.setMotDePasse(rs.getString("mot_de_passe"));
-                u.setRole(Role.valueOf(rs.getString("role")));
+    // Supprimer un utilisateur
+    public void supprimer(Long id) {
+        Transaction transaction = null;
 
-                utilisateurs.add(u);
+        try (Session session = HibernateUtil.getSessionFactory().openSession()) {
+            transaction = session.beginTransaction();
+
+            Utilisateur utilisateur = session.find(Utilisateur.class, id);
+
+            if (utilisateur != null) {
+                session.remove(utilisateur);
             }
-        }
 
-        return utilisateurs;
-    }
+            transaction.commit();
 
-    // READ : Rechercher un utilisateur par ID
-    public Utilisateur trouverParId(int id) throws SQLException {
-
-        String sql = "SELECT * FROM utilisateurs WHERE id = ?";
-
-        try (Connection conn = DBConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-
-            ps.setInt(1, id);
-
-            try (ResultSet rs = ps.executeQuery()) {
-
-                if (rs.next()) {
-
-                    Utilisateur u = new Utilisateur();
-
-                    u.setId(rs.getInt("id"));
-                    u.setNom(rs.getString("nom"));
-                    u.setPrenom(rs.getString("prenom"));
-                    u.setEmail(rs.getString("email"));
-                    u.setMotDePasse(rs.getString("mot_de_passe"));
-                    u.setRole(Role.valueOf(rs.getString("role")));
-
-                    return u;
-                }
-            }
-        }
-
-        return null;
-    }
-
-    // UPDATE : Modifier un utilisateur
-    public void modifier(Utilisateur utilisateur) throws SQLException {
-
-        String sql = "UPDATE utilisateurs SET nom = ?, prenom = ?, email = ?, mot_de_passe = ?, role = ? WHERE id = ?";
-
-        try (Connection conn = DBConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-
-            ps.setString(1, utilisateur.getNom());
-            ps.setString(2, utilisateur.getPrenom());
-            ps.setString(3, utilisateur.getEmail());
-            ps.setString(4, utilisateur.getMotDePasse());
-            ps.setString(5, utilisateur.getRole().name());
-            ps.setInt(6, utilisateur.getId());
-
-            ps.executeUpdate();
-        }
-    }
-
-    // DELETE : Supprimer un utilisateur
-    public void supprimer(int id) throws SQLException {
-
-        String sql = "DELETE FROM utilisateurs WHERE id = ?";
-
-        try (Connection conn = DBConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-
-            ps.setInt(1, id);
-            ps.executeUpdate();
+        } catch (Exception e) {
+            if (transaction != null) transaction.rollback();
+            throw new RuntimeException("Erreur lors de la suppression", e);
         }
     }
 }

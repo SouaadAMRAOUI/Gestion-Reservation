@@ -148,13 +148,13 @@ public class ReservationDAO {
         }
 
         Utilisateur utilisateur = new Utilisateur();
-        utilisateur.setId(rs.getInt("utilisateur_id"));
+        utilisateur.setId(rs.getLong("utilisateur_id"));
         r.setUtilisateur(utilisateur);
 
         long adminId = rs.getLong("administrateur_id");
         if (!rs.wasNull()) {
             Utilisateur admin = new Utilisateur();
-            admin.setId((int) adminId);
+            admin.setId((Long) adminId);
             r.setAdministrateur(admin);
         }
 

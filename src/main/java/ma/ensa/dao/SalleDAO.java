@@ -2,130 +2,102 @@
 package ma.ensa.dao;
 
 import ma.ensa.model.Salle;
-import ma.ensa.model.Batiment;
-import ma.ensa.enums.TypeSalle;
-import ma.ensa.conx.DBConnection;
+import ma.ensa.util.HibernateUtil;
+import org.hibernate.Session;
+import org.hibernate.Transaction;
 
-import java.sql.*;
-import java.util.ArrayList;
 import java.util.List;
 
 public class SalleDAO {
 
-    // CREATE : Ajouter une salle
-    public void ajouter(Salle salle) throws SQLException {
+    // Ajouter une salle
+    public void ajouter(Salle salle) {
+        Transaction transaction = null;
 
-        String sql = "INSERT INTO salles (nom, capacite, type, batiment_id) VALUES (?, ?, ?, ?)";
+        try (Session session =
+                     HibernateUtil.getSessionFactory().openSession()) {
 
-        try (Connection conn = DBConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+            transaction = session.beginTransaction();
+            session.persist(salle);
+            transaction.commit();
 
-            ps.setString(1, salle.getNom());
-            ps.setInt(2, salle.getCapacite());
-            ps.setString(3, salle.getType().name());
-            ps.setLong(4, salle.getBatiment().getId());
-
-            ps.executeUpdate();
-        }
-    }
-
-    // READ : Afficher toutes les salles
-    public List<Salle> trouverTous() throws SQLException {
-
-        List<Salle> salles = new ArrayList<>();
-
-        String sql = "SELECT s.*, b.nom AS nom_batiment " +
-                "FROM salles s JOIN batiments b ON s.batiment_id = b.id";
-
-        try (Connection conn = DBConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
-
-            while (rs.next()) {
-
-                Salle s = new Salle();
-                s.setId(rs.getLong("id"));
-                s.setNom(rs.getString("nom"));
-                s.setCapacite(rs.getInt("capacite"));
-                s.setType(TypeSalle.valueOf(rs.getString("type")));
-
-                Batiment b = new Batiment();
-                b.setId(rs.getLong("batiment_id"));
-                b.setNom(rs.getString("nom_batiment"));
-
-                s.setBatiment(b);
-
-                salles.add(s);
+        } catch (Exception e) {
+            if (transaction != null) {
+                transaction.rollback();
             }
+            throw new RuntimeException(
+                    "Erreur lors de l'ajout de la salle.", e);
         }
-
-        return salles;
     }
 
-    // READ : Rechercher une salle par ID
-    public Salle trouverParId(Long id) throws SQLException {
+    // Afficher toutes les salles avec leur bâtiment
+    public List<Salle> trouverTous() {
+        try (Session session =
+                     HibernateUtil.getSessionFactory().openSession()) {
 
-        String sql = "SELECT s.*, b.nom AS nom_batiment " +
-                "FROM salles s JOIN batiments b ON s.batiment_id = b.id " +
-                "WHERE s.id = ?";
+            return session.createQuery(
+                    "SELECT s FROM Salle s JOIN FETCH s.batiment ORDER BY s.id DESC",
+                    Salle.class
+            ).list();
+        }
+    }
 
-        try (Connection conn = DBConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+    // Rechercher une salle par son ID
+    public Salle trouverParId(Long id) {
+        try (Session session =
+                     HibernateUtil.getSessionFactory().openSession()) {
 
-            ps.setLong(1, id);
+            return session.createQuery(
+                            "SELECT s FROM Salle s JOIN FETCH s.batiment WHERE s.id = :id",
+                            Salle.class
+                    ).setParameter("id", id)
+                    .uniqueResult();
+        }
+    }
 
-            try (ResultSet rs = ps.executeQuery()) {
+    // Modifier une salle
+    public void modifier(Salle salle) {
+        Transaction transaction = null;
 
-                if (rs.next()) {
+        try (Session session =
+                     HibernateUtil.getSessionFactory().openSession()) {
 
-                    Salle s = new Salle();
-                    s.setId(rs.getLong("id"));
-                    s.setNom(rs.getString("nom"));
-                    s.setCapacite(rs.getInt("capacite"));
-                    s.setType(TypeSalle.valueOf(rs.getString("type")));
+            transaction = session.beginTransaction();
+            session.merge(salle);
+            transaction.commit();
 
-                    Batiment b = new Batiment();
-                    b.setId(rs.getLong("batiment_id"));
-                    b.setNom(rs.getString("nom_batiment"));
-
-                    s.setBatiment(b);
-
-                    return s;
-                }
+        } catch (Exception e) {
+            if (transaction != null) {
+                transaction.rollback();
             }
-        }
-
-        return null;
-    }
-
-    // UPDATE : Modifier une salle
-    public void modifier(Salle salle) throws SQLException {
-
-        String sql = "UPDATE salles SET nom = ?, capacite = ?, type = ?, batiment_id = ? WHERE id = ?";
-
-        try (Connection conn = DBConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-
-            ps.setString(1, salle.getNom());
-            ps.setInt(2, salle.getCapacite());
-            ps.setString(3, salle.getType().name());
-            ps.setLong(4, salle.getBatiment().getId());
-            ps.setLong(5, salle.getId());
-
-            ps.executeUpdate();
+            throw new RuntimeException(
+                    "Erreur lors de la modification de la salle.", e);
         }
     }
 
-    // DELETE : Supprimer une salle
-    public void supprimer(Long id) throws SQLException {
+    // Supprimer une salle
+    public void supprimer(Long id) {
+        Transaction transaction = null;
 
-        String sql = "DELETE FROM salles WHERE id = ?";
+        try (Session session =
+                     HibernateUtil.getSessionFactory().openSession()) {
 
-        try (Connection conn = DBConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+            transaction = session.beginTransaction();
 
-            ps.setLong(1, id);
-            ps.executeUpdate();
+            Salle salle = session.find(Salle.class, id);
+
+            if (salle != null) {
+                session.remove(salle);
+            }
+
+            transaction.commit();
+
+        } catch (Exception e) {
+            if (transaction != null) {
+                transaction.rollback();
+            }
+            throw new RuntimeException(
+                    "Erreur lors de la suppression de la salle.", e);
         }
     }
 }

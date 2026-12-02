@@ -1,32 +1,41 @@
-
 package ma.ensa.model;
 
+import jakarta.persistence.*;
 import ma.ensa.enums.TypeSalle;
 
-import java.util.List;
-
+@Entity
+@Table(name = "salles")
 public class Salle {
 
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-    private String nom;
-    private int capacite;
-    private TypeSalle type;
-    private Batiment batiment;
-    private List<Equipement> equipements;
 
-    // Constructeur vide
+    @Column(nullable = false, length = 100)
+    private String nom;
+
+    @Column(nullable = false)
+    private int capacite;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private TypeSalle type;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "batiment_id", nullable = false)
+    private Batiment batiment;
+
     public Salle() {
     }
 
-    // Constructeur avec paramètres
-    public Salle(Long id, String nom, int capacite, TypeSalle type) {
-        this.id = id;
+    public Salle(String nom, int capacite,
+                 TypeSalle type, Batiment batiment) {
         this.nom = nom;
         this.capacite = capacite;
         this.type = type;
+        this.batiment = batiment;
     }
 
-    // Getters et Setters
     public Long getId() {
         return id;
     }
@@ -58,10 +67,12 @@ public class Salle {
     public void setType(TypeSalle type) {
         this.type = type;
     }
-    public  Batiment getBatiment(){
-        return this.batiment;
+
+    public Batiment getBatiment() {
+        return batiment;
     }
-    public void setBatiment(Batiment b){
-        this.batiment=b;
+
+    public void setBatiment(Batiment batiment) {
+        this.batiment = batiment;
     }
 }

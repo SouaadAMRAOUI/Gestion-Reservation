@@ -39,10 +39,9 @@
                 </li>
 
                 <li class="nav-item">
-                    <a class="nav-link"
-                       href="${pageContext.request.contextPath}/salles">
-                        Salles
-                    </a>
+                   <a class="nav-link" href="${pageContext.request.contextPath}/salles">
+                       Gestion des salles
+                   </a>
                 </li>
 
             </ul>

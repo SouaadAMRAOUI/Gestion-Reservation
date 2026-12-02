@@ -1,33 +1,47 @@
-
 package ma.ensa.model;
 
-import java.time.LocalDateTime;
+import jakarta.persistence.*;
+import java.time.LocalDate;
+import java.time.LocalTime;
 
+@Entity
+@Table(name = "indisponibilites")
 public class Indisponibilite {
 
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-    private LocalDateTime dateDebut;
-    private LocalDateTime dateFin;
+
+    @Column(nullable = false)
+    private LocalDate date;
+
+    @Column(name = "heure_debut", nullable = false)
+    private LocalTime heureDebut;
+
+    @Column(name = "heure_fin", nullable = false)
+    private LocalTime heureFin;
+
+    @Column(nullable = false, length = 255)
     private String motif;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "salle_id", nullable = false)
     private Salle salle;
 
-    // Constructeur vide
     public Indisponibilite() {
     }
 
-    // Constructeur avec paramètres
-    public Indisponibilite(Long id, LocalDateTime dateDebut,
-                           LocalDateTime dateFin, String motif,
-                           Salle salle) {
-        this.id = id;
-        this.dateDebut = dateDebut;
-        this.dateFin = dateFin;
+    public Indisponibilite(LocalDate date, LocalTime heureDebut,
+                           LocalTime heureFin, String motif, Salle salle) {
+        this.date = date;
+        this.heureDebut = heureDebut;
+        this.heureFin = heureFin;
         this.motif = motif;
         this.salle = salle;
     }
 
     // Getters et Setters
+
     public Long getId() {
         return id;
     }
@@ -36,20 +50,28 @@ public class Indisponibilite {
         this.id = id;
     }
 
-    public LocalDateTime getDateDebut() {
-        return dateDebut;
+    public LocalDate getDate() {
+        return date;
     }
 
-    public void setDateDebut(LocalDateTime dateDebut) {
-        this.dateDebut = dateDebut;
+    public void setDate(LocalDate date) {
+        this.date = date;
     }
 
-    public LocalDateTime getDateFin() {
-        return dateFin;
+    public LocalTime getHeureDebut() {
+        return heureDebut;
     }
 
-    public void setDateFin(LocalDateTime dateFin) {
-        this.dateFin = dateFin;
+    public void setHeureDebut(LocalTime heureDebut) {
+        this.heureDebut = heureDebut;
+    }
+
+    public LocalTime getHeureFin() {
+        return heureFin;
+    }
+
+    public void setHeureFin(LocalTime heureFin) {
+        this.heureFin = heureFin;
     }
 
     public String getMotif() {

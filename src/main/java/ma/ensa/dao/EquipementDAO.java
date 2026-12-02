@@ -2,109 +2,76 @@
 package ma.ensa.dao;
 
 import ma.ensa.model.Equipement;
-import ma.ensa.conx.DBConnection;
+import ma.ensa.util.HibernateUtil;
+import org.hibernate.Session;
+import org.hibernate.Transaction;
 
-import java.sql.*;
-import java.util.ArrayList;
 import java.util.List;
 
 public class EquipementDAO {
 
-    // CREATE : Ajouter un équipement
-    public void ajouter(Equipement equipement) throws SQLException {
+    // Ajouter
+    public void ajouter(Equipement equipement) {
+        Transaction transaction = null;
 
-        String sql = "INSERT INTO equipements (nom, description) VALUES (?, ?)";
-
-        try (Connection conn = DBConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-
-            ps.setString(1, equipement.getNom());
-            ps.setString(2, equipement.getDescription());
-
-            ps.executeUpdate();
+        try (Session session = HibernateUtil.getSessionFactory().openSession()) {
+            transaction = session.beginTransaction();
+            session.persist(equipement);
+            transaction.commit();
+        } catch (Exception e) {
+            if (transaction != null) transaction.rollback();
+            throw new RuntimeException("Erreur lors de l'ajout de l'équipement.", e);
         }
     }
 
-    // READ : Afficher tous les équipements
-    public List<Equipement> trouverTous() throws SQLException {
+    // Afficher tous les équipements
+    public List<Equipement> trouverTous() {
+        try (Session session = HibernateUtil.getSessionFactory().openSession()) {
+            return session.createQuery(
+                    "FROM Equipement e ORDER BY e.id DESC",
+                    Equipement.class
+            ).list();
+        }
+    }
 
-        List<Equipement> equipements = new ArrayList<>();
+    // Rechercher par ID
+    public Equipement trouverParId(Long id) {
+        try (Session session = HibernateUtil.getSessionFactory().openSession()) {
+            return session.find(Equipement.class, id);
+        }
+    }
 
-        String sql = "SELECT * FROM equipements";
+    // Modifier
+    public void modifier(Equipement equipement) {
+        Transaction transaction = null;
 
-        try (Connection conn = DBConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
+        try (Session session = HibernateUtil.getSessionFactory().openSession()) {
+            transaction = session.beginTransaction();
+            session.merge(equipement);
+            transaction.commit();
+        } catch (Exception e) {
+            if (transaction != null) transaction.rollback();
+            throw new RuntimeException("Erreur lors de la modification de l'équipement.", e);
+        }
+    }
 
-            while (rs.next()) {
+    // Supprimer
+    public void supprimer(Long id) {
+        Transaction transaction = null;
 
-                Equipement e = new Equipement();
+        try (Session session = HibernateUtil.getSessionFactory().openSession()) {
+            transaction = session.beginTransaction();
 
-                e.setId(rs.getLong("id"));
-                e.setNom(rs.getString("nom"));
-                e.setDescription(rs.getString("description"));
+            Equipement equipement = session.find(Equipement.class, id);
 
-                equipements.add(e);
+            if (equipement != null) {
+                session.remove(equipement);
             }
-        }
 
-        return equipements;
-    }
-
-    // READ : Rechercher un équipement par ID
-    public Equipement trouverParId(Long id) throws SQLException {
-
-        String sql = "SELECT * FROM equipements WHERE id = ?";
-
-        try (Connection conn = DBConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-
-            ps.setLong(1, id);
-
-            try (ResultSet rs = ps.executeQuery()) {
-
-                if (rs.next()) {
-
-                    Equipement e = new Equipement();
-
-                    e.setId(rs.getLong("id"));
-                    e.setNom(rs.getString("nom"));
-                    e.setDescription(rs.getString("description"));
-
-                    return e;
-                }
-            }
-        }
-
-        return null;
-    }
-
-    // UPDATE : Modifier un équipement
-    public void modifier(Equipement equipement) throws SQLException {
-
-        String sql = "UPDATE equipements SET nom = ?, description = ? WHERE id = ?";
-
-        try (Connection conn = DBConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-
-            ps.setString(1, equipement.getNom());
-            ps.setString(2, equipement.getDescription());
-            ps.setLong(3, equipement.getId());
-
-            ps.executeUpdate();
-        }
-    }
-
-    // DELETE : Supprimer un équipement
-    public void supprimer(Long id) throws SQLException {
-
-        String sql = "DELETE FROM equipements WHERE id = ?";
-
-        try (Connection conn = DBConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-
-            ps.setLong(1, id);
-            ps.executeUpdate();
+            transaction.commit();
+        } catch (Exception e) {
+            if (transaction != null) transaction.rollback();
+            throw new RuntimeException("Erreur lors de la suppression de l'équipement.", e);
         }
     }
 }

@@ -1,25 +1,38 @@
-
 package ma.ensa.model;
 
+import jakarta.persistence.*;
 import ma.ensa.enums.Role;
 
+@Entity
+@Table(name = "utilisateurs")
 public class Utilisateur {
 
-    private int id;
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(nullable = false, length = 100)
     private String nom;
+
+    @Column(nullable = false, length = 100)
     private String prenom;
+
+    @Column(nullable = false, unique = true, length = 150)
     private String email;
+
+    @Column(name = "mot_de_passe", nullable = false, length = 255)
     private String motDePasse;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
     private Role role;
 
-    // Constructeur vide
+    // Constructeur vide obligatoire pour Hibernate
     public Utilisateur() {
     }
 
-    // Constructeur avec paramètres
-    public Utilisateur(int id, String nom, String prenom,
-                       String email, String motDePasse, Role role) {
-        this.id = id;
+    public Utilisateur(String nom, String prenom, String email,
+                       String motDePasse, Role role) {
         this.nom = nom;
         this.prenom = prenom;
         this.email = email;
@@ -28,11 +41,11 @@ public class Utilisateur {
     }
 
     // Getters et Setters
-    public int getId() {
+    public Long getId() {
         return id;
     }
 
-    public void setId(int id) {
+    public void setId(Long id) {
         this.id = id;
     }
 

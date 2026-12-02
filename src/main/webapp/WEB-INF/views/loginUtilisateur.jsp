@@ -26,8 +26,12 @@
             <div class="alert alert-danger">
                 ${erreur}
             </div>
+                <% } %>
+        <% if (request.getAttribute("messageSucces") != null) { %>
+            <div class="alert alert-success">
+                ${messageSucces}
+            </div>
         <% } %>
-
         <form action="${pageContext.request.contextPath}/login" method="post">
 
             <input type="hidden" name="typeCompte" value="utilisateur">

@@ -15,12 +15,14 @@ import jakarta.servlet.http.HttpSession;
 
 import java.io.IOException;
 import java.util.Arrays;
+import java.util.List;
 
 @WebServlet("/salles")
 public class SalleServlet extends HttpServlet {
 
     private final SalleService salleService = new SalleService();
     private final BatimentDAO batimentDAO = new BatimentDAO();
+
 
     // Vérifier que l'utilisateur est administrateur
     private boolean verifierAdmin(HttpServletRequest request,

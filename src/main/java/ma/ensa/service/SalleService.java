@@ -7,6 +7,8 @@ import ma.ensa.enums.TypeSalle;
 import ma.ensa.model.Batiment;
 import ma.ensa.model.Salle;
 
+import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
 
 public class SalleService {
@@ -105,4 +107,27 @@ public class SalleService {
                     "Veuillez choisir un bâtiment.");
         }
     }
+
+
+    //pour la recherche filter
+
+
+    public List<Salle> rechercherSalles(
+            Integer capacite,
+            Long batimentId,
+            Long equipementId,
+            LocalDate date,
+            LocalTime heureDebut,
+            LocalTime heureFin) {
+
+        return salleDAO.rechercherSalles(
+                capacite,
+                batimentId,
+                equipementId,
+                date,
+                heureDebut,
+                heureFin
+        );
+    }
+
 }

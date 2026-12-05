@@ -1,107 +1,275 @@
-/* Réinitialisation */
-* {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
+@charset "UTF-8";
+
+/* ==========================================================
+   THEME VIOLET MODERNE - ENSA Agadir
+   Ce fichier doit être chargé APRÈS Bootstrap sur chaque page.
+   ========================================================== */
+
+:root {
+    /* Degrés de violet */
+    --violet-fonce: #4C1D95;
+    --violet-principal: #6D28D9;
+    --violet-moyen: #7C3AED;
+    --violet-clair: #A78BFA;
+    --violet-tres-clair: #EDE9FE;
+
+    --fond: #F8F7FC;
+    --blanc: #FFFFFF;
+    --texte: #2E2A3B;
+    --texte-doux: #6B6580;
+    --bordure: #E5E0EF;
+
+    --degrade: linear-gradient(135deg, #4C1D95 0%, #6D28D9 55%, #7C3AED 100%);
+    --ombre-douce: 0 4px 18px rgba(76, 29, 149, .08);
+    --ombre-forte: 0 10px 30px rgba(76, 29, 149, .18);
+    --rayon: 14px;
+
+    /* Redéfinition des couleurs Bootstrap */
+    --bs-primary: #6D28D9;
+    --bs-primary-rgb: 109, 40, 217;
+    --bs-link-color: #6D28D9;
+    --bs-link-color-rgb: 109, 40, 217;
+    --bs-link-hover-color: #4C1D95;
+    --bs-link-hover-color-rgb: 76, 29, 149;
+    --bs-body-font-family: "Inter", "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
 }
+
+* { box-sizing: border-box; }
+
+html { min-height: 100%; }
 
 body {
-    font-family: Arial, sans-serif;
-    background-color: #f4f6f9;
-    color: #333;
-    padding: 30px;
+    font-family: var(--bs-body-font-family);
+    background: linear-gradient(180deg, #F8F7FC 0%, #EFEBFA 100%) fixed !important;
+    color: var(--texte);
+    min-height: 100vh;
+    position: relative;
+    margin: 0;
 }
 
-/* Titres */
-h1 {
-    color: #17365d;
-    margin-bottom: 25px;
+/* ---------- Logo ENSA en arrière-plan de chaque page ---------- */
+body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background: url("../images/logo_ensa.png") no-repeat center center;
+    background-size: min(460px, 70vw);
+    opacity: .07;
+    pointer-events: none;
+    z-index: 0;
 }
+body > * { position: relative; z-index: 1; }
 
-/* Liens et boutons */
-a, button {
-    text-decoration: none;
-    cursor: pointer;
+/* Les fonds Bootstrap clairs ne doivent pas masquer le logo */
+.bg-light { background: transparent !important; }
+
+/* ---------- Titres & liens ---------- */
+h1, h2, h3, h4, h5, h6 { color: var(--violet-fonce); font-weight: 700; }
+h1 { font-size: 1.9rem; margin: 1.2rem 0 1.2rem; }
+a { color: var(--violet-principal); text-decoration: none; transition: color .2s; }
+a:hover { color: var(--violet-fonce); }
+.text-success, .text-primary { color: var(--violet-principal) !important; }
+.text-muted { color: var(--texte-doux) !important; }
+
+/* ---------- Barre de navigation ---------- */
+.navbar,
+.navbar.bg-success,
+nav.navbar {
+    background: var(--degrade) !important;
+    box-shadow: 0 4px 20px rgba(76, 29, 149, .30);
+    padding-top: .75rem;
+    padding-bottom: .75rem;
+}
+.navbar .navbar-brand { color: #fff; font-weight: 700; letter-spacing: .3px; }
+.navbar .nav-link {
+    color: rgba(255, 255, 255, .85);
+    border-radius: 8px;
+    padding: .45rem .8rem !important;
+    margin: 0 2px;
+    transition: background .2s, color .2s;
+}
+.navbar .nav-link:hover,
+.navbar .nav-link.active {
+    color: #fff;
+    background: rgba(255, 255, 255, .16);
+}
+.navbar .btn-light {
+    background: rgba(255, 255, 255, .95);
+    color: var(--violet-fonce);
     border: none;
-    border-radius: 6px;
-    padding: 10px 16px;
-    font-size: 14px;
+    font-weight: 600;
 }
+.navbar .btn-light:hover { background: #fff; color: var(--violet-principal); }
+.navbar .btn-outline-light { border-color: rgba(255,255,255,.7); color: #fff; }
+.navbar .btn-outline-light:hover { background: #fff; color: var(--violet-fonce); }
 
-a {
-    display: inline-block;
-}
-
-button {
-    background-color: #198754;
-    color: white;
-}
-
-button:hover {
-    background-color: #146c43;
-}
-
-/* Bouton Ajouter */
-.btn-ajouter {
-    background-color: #198754;
-    color: white;
-    margin-bottom: 20px;
-}
-
-/* Tableau */
-table {
-    width: 100%;
-    border-collapse: collapse;
-    background-color: white;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
-}
-
-th {
-    background-color: #17365d;
-    color: white;
-    padding: 14px;
-    text-align: left;
-}
-
-td {
-    padding: 13px;
-    border-bottom: 1px solid #eee;
-}
-
-tr:hover {
-    background-color: #f1f5f9;
-}
-
-/* Actions */
-.btn-modifier {
-    background-color: #ffc107;
-    color: #333;
-}
-
-.btn-supprimer {
-    background-color: #dc3545;
-    color: white;
-}
-
-/* Formulaire */
-form {
-    background-color: white;
-    max-width: 500px;
-    padding: 25px;
+/* ---------- Boutons ---------- */
+button, .btn {
+    cursor: pointer;
     border-radius: 10px;
-    box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+    font-weight: 600;
+    transition: transform .15s ease, box-shadow .2s ease, background .2s ease;
+}
+.btn:hover { transform: translateY(-1px); }
+
+.btn-success, .btn-primary, .btn-ajouter, .btn-green,
+form button[type="submit"]:not(.btn) {
+    background: var(--degrade) !important;
+    border: none !important;
+    color: #fff !important;
+    padding: 10px 18px;
+    box-shadow: 0 4px 12px rgba(109, 40, 217, .30);
+}
+.btn-success:hover, .btn-primary:hover, .btn-ajouter:hover, .btn-green:hover,
+form button[type="submit"]:not(.btn):hover {
+    background: var(--violet-fonce) !important;
+    color: #fff !important;
+    box-shadow: 0 6px 18px rgba(76, 29, 149, .38);
 }
 
-label {
-    display: block;
-    margin-bottom: 8px;
-    font-weight: bold;
+.btn-outline-success, .btn-outline-primary {
+    color: var(--violet-principal);
+    border: 1.5px solid var(--violet-principal);
+    background: transparent;
 }
+.btn-outline-success:hover, .btn-outline-primary:hover {
+    background: var(--violet-principal);
+    border-color: var(--violet-principal);
+    color: #fff;
+}
+.btn-outline-secondary { color: var(--texte-doux); border-color: var(--bordure); background: #fff; }
+.btn-outline-secondary:hover { background: var(--violet-tres-clair); color: var(--violet-fonce); border-color: var(--violet-clair); }
+.btn-secondary { background: var(--violet-tres-clair); color: var(--violet-fonce); border: none; }
+.btn-secondary:hover { background: var(--violet-clair); color: #fff; }
 
-input, select {
+.btn-modifier { background: #FBBF24; color: #3b2f00; border-radius: 8px; padding: 6px 12px; font-size: 13px; }
+.btn-modifier:hover { background: #F59E0B; color: #3b2f00; }
+.btn-supprimer { background: #EF4444; color: #fff; border-radius: 8px; padding: 6px 12px; font-size: 13px; }
+.btn-supprimer:hover { background: #DC2626; color: #fff; }
+
+/* ---------- Cartes ---------- */
+.card {
+    border: 1px solid var(--bordure) !important;
+    border-radius: var(--rayon) !important;
+    box-shadow: var(--ombre-douce) !important;
+    background: rgba(255, 255, 255, .94);
+    overflow: hidden;
+}
+.card.shadow, .card.shadow-sm { box-shadow: var(--ombre-douce) !important; }
+.card-header, .card-header.bg-success {
+    background: var(--degrade) !important;
+    color: #fff !important;
+    border: none;
+    font-weight: 600;
+    padding: 14px 20px;
+}
+a .card { transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease; }
+a:hover .card { transform: translateY(-4px); box-shadow: var(--ombre-forte) !important; border-color: var(--violet-clair) !important; }
+.border-success, .border-primary { border-color: var(--violet-clair) !important; }
+
+/* ---------- Tableaux ---------- */
+table, .table {
     width: 100%;
-    padding: 11px;
-    margin-bottom: 20px;
-    border: 1px solid #ddd;
-    border-radius: 6px;
+    border-collapse: separate;
+    border-spacing: 0;
+    background: var(--blanc);
+    border-radius: var(--rayon);
+    overflow: hidden;
+    vertical-align: middle;
+}
+.table > :not(caption) > * > * { background: transparent; border-bottom-color: var(--bordure); }
+th, .table thead th, .table-light, .table-light > th, thead.table-light th {
+    background: var(--violet-fonce) !important;
+    color: #fff !important;
+    padding: 14px;
+    font-weight: 600;
+    text-align: left;
+    border: none;
+}
+td { padding: 13px; border-bottom: 1px solid var(--bordure); }
+tbody tr { transition: background .15s; }
+tbody tr:hover, .table-hover > tbody > tr:hover > * { background: var(--violet-tres-clair) !important; }
+
+/* ---------- Formulaires ---------- */
+form { max-width: 100%; }
+body > form {
+    background: var(--blanc);
+    max-width: 700px;
+    margin: 0 auto 20px;
+    padding: 25px;
+    border-radius: var(--rayon);
+    box-shadow: var(--ombre-douce);
+}
+label, .form-label { font-weight: 600; color: var(--violet-fonce); margin-bottom: 6px; display: block; }
+input:not([type="checkbox"]):not([type="radio"]), select, textarea,
+.form-control, .form-select {
+    border: 1px solid var(--bordure);
+    border-radius: 10px;
+    padding: 10px 12px;
+    background: #fff;
+    outline: none;
+    transition: border-color .2s, box-shadow .2s;
+}
+body > form input:not([type="checkbox"]):not([type="radio"]),
+body > form select, body > form textarea { width: 100%; margin-bottom: 18px; }
+input:focus, select:focus, textarea:focus, .form-control:focus, .form-select:focus {
+    border-color: var(--violet-moyen);
+    box-shadow: 0 0 0 4px rgba(124, 58, 237, .15);
+}
+.form-check-input:checked { background-color: var(--violet-principal); border-color: var(--violet-principal); }
+.form-check-input:focus { box-shadow: 0 0 0 4px rgba(124, 58, 237, .15); border-color: var(--violet-moyen); }
+
+/* ---------- Badges & alertes ---------- */
+.badge { border-radius: 999px; padding: .45em .8em; font-weight: 600; }
+.badge.bg-secondary { background: var(--violet-clair) !important; color: #fff; }
+.bg-success-subtle { background: var(--violet-tres-clair) !important; }
+.badge-violet { background: var(--violet-tres-clair); color: var(--violet-fonce); }
+.alert { border: none; border-radius: 12px; box-shadow: var(--ombre-douce); }
+.alert-success { background: #ECFDF5; color: #065F46; border-left: 5px solid #10B981; }
+.alert-danger  { background: #FEF2F2; color: #991B1B; border-left: 5px solid #EF4444; }
+.alert-warning { background: #FFFBEB; color: #92400E; border-left: 5px solid #F59E0B; }
+
+/* ---------- Mises en page utilisées dans les JSP ---------- */
+.page-content { padding: 30px 40px; }
+.page-header {
+    display: flex; justify-content: space-between; align-items: center;
+    flex-wrap: wrap; gap: 15px; margin-bottom: 25px;
+}
+.page-title { color: var(--violet-fonce); font-weight: 700; margin-bottom: 5px; }
+.page-description { color: var(--texte-doux); margin: 0; }
+.table-container, .main-card {
+    background: var(--blanc);
+    border: none;
+    border-radius: var(--rayon);
+    padding: 20px;
+    box-shadow: var(--ombre-douce);
+}
+.main-card { padding: 0; }
+.empty-message { text-align: center; color: var(--texte-doux); padding: 25px; }
+.container { margin-top: 10px; }
+
+/* ---------- Pages de connexion (login.jsp) ---------- */
+.login-container {
+    max-width: 420px;
+    margin: 8vh auto 0;
+    background: var(--blanc);
+    padding: 32px;
+    border-radius: 18px;
+    box-shadow: var(--ombre-forte);
+    border-top: 5px solid var(--violet-principal);
+}
+.login-container form { box-shadow: none; padding: 0; background: transparent; }
+.login-container input { width: 100%; margin-bottom: 16px; }
+.login-container button { width: 100%; }
+.erreur { color: #991B1B; background: #FEF2F2; border-radius: 10px; padding: 10px 14px; margin-bottom: 14px; }
+
+/* ---------- Divers ---------- */
+::selection { background: var(--violet-clair); color: #fff; }
+::-webkit-scrollbar { width: 10px; }
+::-webkit-scrollbar-thumb { background: var(--violet-clair); border-radius: 10px; }
+
+@media (max-width: 768px) {
+    .page-content { padding: 20px 15px; }
+    .page-header { flex-direction: column; align-items: flex-start; }
+    body::before { background-size: 80vw; }
 }

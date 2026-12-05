@@ -1,8 +1,6 @@
 
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
-
-<nav class="navbar navbar-expand-lg navbar-dark"
-     style="background-color: #198754;">
+<nav class="navbar navbar-expand-lg navbar-dark">
 
     <div class="container-fluid px-4">
 
@@ -49,6 +47,19 @@
                         Équipements
                     </a>
                 </li>
+                  <li class="nav-item">
+                                    <a class="nav-link"
+                                       href="${pageContext.request.contextPath}/admin/indisponibilites">
+                                        Indisponibilités des salles
+                    </a>
+                 </li>
+
+                 <li class="nav-item">
+                     <a class="nav-link"
+                        href="${pageContext.request.contextPath}/admin/reservations">
+                         Gestion des réservations
+                     </a>
+                 </li>
 
             </ul>
 

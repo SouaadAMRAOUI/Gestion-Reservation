@@ -6,53 +6,7 @@
 <head>
     <meta charset="UTF-8">
     <title>Connexion Administrateur</title>
-
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            background: #f2f4f7;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            height: 100vh;
-            margin: 0;
-        }
-
-        .login-container {
-            background: white;
-            width: 350px;
-            padding: 30px;
-            border-radius: 10px;
-            box-shadow: 0 3px 12px #ccc;
-        }
-
-        h2 {
-            text-align: center;
-            color: #198754;
-        }
-
-        input {
-            width: 100%;
-            padding: 11px;
-            margin: 10px 0;
-            box-sizing: border-box;
-        }
-
-        button {
-            width: 100%;
-            padding: 12px;
-            background: #198754;
-            color: white;
-            border: none;
-            cursor: pointer;
-            margin-top: 10px;
-        }
-
-        .erreur {
-            color: red;
-            text-align: center;
-        }
-    </style>
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/style.css?v=violet2">
 </head>
 
 <body>

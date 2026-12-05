@@ -2,166 +2,187 @@
 package ma.ensa.dao;
 
 import ma.ensa.model.Reservation;
-import ma.ensa.model.Utilisateur;
-import ma.ensa.model.Salle;
-import ma.ensa.enums.Role;
 import ma.ensa.enums.StatutReservation;
-import ma.ensa.conx.DBConnection;
+import ma.ensa.util.HibernateUtil;
 
-import java.sql.*;
-import java.util.ArrayList;
+import org.hibernate.Session;
+import org.hibernate.Transaction;
+
+import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
 
 public class ReservationDAO {
 
-    // CREATE : Ajouter une réservation
-    public void ajouter(Reservation reservation) throws SQLException {
+    // Ajouter une réservation
+    public void ajouter(Reservation reservation) {
 
-        String sql = "INSERT INTO reservations " +
-                "(date, heure_debut, heure_fin, motif, statut, " +
-                "motif_refus, utilisateur_id, administrateur_id, salle_id) " +
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
+        Transaction transaction = null;
 
-        try (Connection conn = DBConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+        try (Session session =
+                     HibernateUtil.getSessionFactory().openSession()) {
 
-            ps.setDate(1, Date.valueOf(reservation.getDate()));
-            ps.setTime(2, Time.valueOf(reservation.getHeureDebut()));
-            ps.setTime(3, Time.valueOf(reservation.getHeureFin()));
-            ps.setString(4, reservation.getMotif());
-            ps.setString(5, reservation.getStatut().name());
-            ps.setString(6, reservation.getMotifRefus());
-            ps.setLong(7, reservation.getUtilisateur().getId());
+            transaction = session.beginTransaction();
 
-            if (reservation.getAdministrateur() != null) {
-                ps.setLong(8, reservation.getAdministrateur().getId());
-            } else {
-                ps.setNull(8, Types.BIGINT);
+            session.persist(reservation);
+
+            transaction.commit();
+
+        } catch (Exception e) {
+
+            if (transaction != null && transaction.isActive()) {
+                transaction.rollback();
             }
 
-            ps.setLong(9, reservation.getSalle().getId());
-
-            ps.executeUpdate();
+            throw new RuntimeException(
+                    "Erreur lors de l'ajout de la réservation.", e
+            );
         }
     }
 
-    // READ : Afficher toutes les réservations
-    public List<Reservation> trouverTous() throws SQLException {
+    // Récupérer toutes les réservations
+    public List<Reservation> trouverToutes() {
 
-        List<Reservation> reservations = new ArrayList<>();
+        try (Session session =
+                     HibernateUtil.getSessionFactory().openSession()) {
 
-        String sql = "SELECT * FROM reservations";
+            return session.createQuery(
+                    "SELECT r FROM Reservation r " +
+                            "JOIN FETCH r.utilisateur " +
+                            "JOIN FETCH r.salle s " +
+                            "JOIN FETCH s.batiment " +
+                            "ORDER BY r.dateCreation DESC",
+                    Reservation.class
+            ).list();
+        }
+    }
 
-        try (Connection conn = DBConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
+    // Récupérer les réservations d'un utilisateur
+    public List<Reservation> trouverParUtilisateur(Long utilisateurId) {
 
-            while (rs.next()) {
-                reservations.add(mapperReservation(rs));
+        try (Session session =
+                     HibernateUtil.getSessionFactory().openSession()) {
+
+            return session.createQuery(
+                            "SELECT r FROM Reservation r " +
+                                    "JOIN FETCH r.salle s " +
+                                    "JOIN FETCH s.batiment " +
+                                    "WHERE r.utilisateur.id = :utilisateurId " +
+                                    "ORDER BY r.dateCreation DESC",
+                            Reservation.class
+                    )
+                    .setParameter("utilisateurId", utilisateurId)
+                    .list();
+        }
+    }
+
+    // Rechercher une réservation par son ID
+    public Reservation trouverParId(Long id) {
+
+        try (Session session =
+                     HibernateUtil.getSessionFactory().openSession()) {
+
+            return session.createQuery(
+                            "SELECT r FROM Reservation r " +
+                                    "JOIN FETCH r.utilisateur " +
+                                    "JOIN FETCH r.salle " +
+                                    "WHERE r.id = :id",
+                            Reservation.class
+                    )
+                    .setParameter("id", id)
+                    .uniqueResult();
+        }
+    }
+
+    // Vérifier si une salle possède déjà une réservation
+    // qui chevauche le créneau demandé.
+    public boolean existeConflit(
+            Long salleId,
+            LocalDate date,
+            LocalTime heureDebut,
+            LocalTime heureFin) {
+
+        try (Session session =
+                     HibernateUtil.getSessionFactory().openSession()) {
+
+            Long nombre = session.createQuery(
+                            "SELECT COUNT(r) FROM Reservation r " +
+                                    "WHERE r.salle.id = :salleId " +
+                                    "AND r.date = :date " +
+                                    "AND r.statut IN (:statuts) " +
+                                    "AND :heureDebut < r.heureFin " +
+                                    "AND :heureFin > r.heureDebut",
+                            Long.class
+                    )
+                    .setParameter("salleId", salleId)
+                    .setParameter("date", date)
+                    .setParameter("statuts", List.of(
+                            StatutReservation.EN_ATTENTE,
+                            StatutReservation.CONFIRMEE
+                    ))
+                    .setParameter("heureDebut", heureDebut)
+                    .setParameter("heureFin", heureFin)
+                    .uniqueResult();
+
+            return nombre != null && nombre > 0;
+        }
+    }
+
+    // Modifier une réservation
+    public void modifier(Reservation reservation) {
+
+        Transaction transaction = null;
+
+        try (Session session =
+                     HibernateUtil.getSessionFactory().openSession()) {
+
+            transaction = session.beginTransaction();
+
+            session.merge(reservation);
+
+            transaction.commit();
+
+        } catch (Exception e) {
+
+            if (transaction != null && transaction.isActive()) {
+                transaction.rollback();
             }
-        }
 
-        return reservations;
-    }
-
-    // READ : Rechercher une réservation par ID
-    public Reservation trouverParId(Long id) throws SQLException {
-
-        String sql = "SELECT * FROM reservations WHERE id = ?";
-
-        try (Connection conn = DBConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-
-            ps.setLong(1, id);
-
-            try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) {
-                    return mapperReservation(rs);
-                }
-            }
-        }
-
-        return null;
-    }
-
-    // UPDATE : Modifier une réservation
-    public void modifier(Reservation reservation) throws SQLException {
-
-        String sql = "UPDATE reservations SET date = ?, heure_debut = ?, " +
-                "heure_fin = ?, motif = ?, statut = ?, motif_refus = ?, " +
-                "utilisateur_id = ?, administrateur_id = ?, salle_id = ? " +
-                "WHERE id = ?";
-
-        try (Connection conn = DBConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-
-            ps.setDate(1, Date.valueOf(reservation.getDate()));
-            ps.setTime(2, Time.valueOf(reservation.getHeureDebut()));
-            ps.setTime(3, Time.valueOf(reservation.getHeureFin()));
-            ps.setString(4, reservation.getMotif());
-            ps.setString(5, reservation.getStatut().name());
-            ps.setString(6, reservation.getMotifRefus());
-            ps.setLong(7, reservation.getUtilisateur().getId());
-
-            if (reservation.getAdministrateur() != null) {
-                ps.setLong(8, reservation.getAdministrateur().getId());
-            } else {
-                ps.setNull(8, Types.BIGINT);
-            }
-
-            ps.setLong(9, reservation.getSalle().getId());
-            ps.setLong(10, reservation.getId());
-
-            ps.executeUpdate();
+            throw new RuntimeException(
+                    "Erreur lors de la modification de la réservation.", e
+            );
         }
     }
 
-    // DELETE : Supprimer une réservation
-    public void supprimer(Long id) throws SQLException {
+    // Vérifier les conflits en excluant une réservation précise
+    public boolean existeConflitPourConfirmation(
+            Long salleId,
+            java.time.LocalDate date,
+            java.time.LocalTime heureDebut,
+            java.time.LocalTime heureFin,
+            Long reservationId) {
 
-        String sql = "DELETE FROM reservations WHERE id = ?";
+        try (Session session = HibernateUtil.getSessionFactory().openSession()) {
 
-        try (Connection conn = DBConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+            Long nombre = session.createQuery(
+                            "SELECT COUNT(r) FROM Reservation r " +
+                                    "WHERE r.salle.id = :salleId " +
+                                    "AND r.date = :date " +
+                                    "AND r.id <> :reservationId " +
+                                    "AND r.statut = :statut " +
+                                    "AND :heureDebut < r.heureFin " +
+                                    "AND :heureFin > r.heureDebut",
+                            Long.class
+                    )
+                    .setParameter("salleId", salleId)
+                    .setParameter("date", date)
+                    .setParameter("reservationId", reservationId)
+                    .setParameter("statut", StatutReservation.CONFIRMEE)
+                    .setParameter("heureDebut", heureDebut)
+                    .setParameter("heureFin", heureFin)
+                    .getSingleResult();
 
-            ps.setLong(1, id);
-            ps.executeUpdate();
+            return nombre > 0;
         }
-    }
-
-    // Convertir une ligne SQL en objet Reservation
-    private Reservation mapperReservation(ResultSet rs) throws SQLException {
-
-        Reservation r = new Reservation();
-
-        r.setId(rs.getLong("id"));
-        r.setDate(rs.getDate("date").toLocalDate());
-        r.setHeureDebut(rs.getTime("heure_debut").toLocalTime());
-        r.setHeureFin(rs.getTime("heure_fin").toLocalTime());
-        r.setMotif(rs.getString("motif"));
-        r.setStatut(StatutReservation.valueOf(rs.getString("statut")));
-        r.setMotifRefus(rs.getString("motif_refus"));
-
-        Timestamp timestamp = rs.getTimestamp("date_creation");
-        if (timestamp != null) {
-            r.setDateCreation(timestamp.toLocalDateTime());
-        }
-
-        Utilisateur utilisateur = new Utilisateur();
-        utilisateur.setId(rs.getLong("utilisateur_id"));
-        r.setUtilisateur(utilisateur);
-
-        long adminId = rs.getLong("administrateur_id");
-        if (!rs.wasNull()) {
-            Utilisateur admin = new Utilisateur();
-            admin.setId((Long) adminId);
-            r.setAdministrateur(admin);
-        }
-
-        Salle salle = new Salle();
-        salle.setId(rs.getLong("salle_id"));
-        r.setSalle(salle);
-
-        return r;
     }
 }
